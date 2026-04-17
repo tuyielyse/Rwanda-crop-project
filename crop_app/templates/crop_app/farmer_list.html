@@ -1,0 +1,124 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}Farmer Community{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-5 gap-3 animate-up">
+    <div>
+        <h2 class="outfit">Farmer <span class="accent-text">Community</span></h2>
+        <p class="text-muted-custom mb-0">Connecting and empowering growers across Rwanda.</p>
+    </div>
+    <div class="search-container">
+        <form method="get" class="d-flex">
+            <i class="bi bi-search"></i>
+            <input type="text" name="search" class="form-control glass-input" placeholder="Search by name or district..." value="{{ search_query }}">
+        </form>
+    </div>
+</div>
+
+<div class="glass-card overflow-hidden animate-up">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0 custom-community-table">
+            <thead>
+                <tr>
+                    <th class="ps-4">Farmer</th>
+                    <th>Location</th>
+                    <th>Crops Cultivated</th>
+                    <th class="text-center">Member Since</th>
+                    <th class="pe-4"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for farmer in farmers %}
+                <tr>
+                    <td class="ps-4 py-4">
+                        <div class="d-flex align-items-center">
+                            <div class="avatar-circle me-3">
+                                {{ farmer.username|slice:":1"|upper }}
+                            </div>
+                            <div>
+                                <h6 class="mb-0 outfit text-capitalize">{{ farmer.display_name }}</h6>
+                                <span class="x-small text-muted-custom">{{ farmer.username }}@example.com</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="align-middle">
+                        <span class="badge bg-secondary bg-opacity-25 text-info px-3 py-2 rounded-pill small">
+                            <i class="bi bi-geo-alt-fill me-1"></i> {{ farmer.location }}
+                        </span>
+                    </td>
+                    <td class="align-middle">
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for crop in farmer.crops %}
+                            <span class="crop-tag">{{ crop }}</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td class="align-middle text-center text-muted-custom small">
+                        {{ farmer.date_joined|date:"M Y" }}
+                    </td>
+                    <td class="pe-4 align-middle text-end">
+                        <button class="btn btn-sm btn-outline-primary rounded-circle" disabled>
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <p class="text-muted-custom mb-0">No farmers found matching your search.</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    .custom-community-table {
+        --bs-table-bg: transparent;
+        --bs-table-hover-bg: rgba(15, 23, 42, 0.02);
+    }
+    .custom-community-table thead th {
+        background: rgba(15, 23, 42, 0.03);
+        border-bottom: 1px solid var(--glass-border);
+        color: var(--text-muted);
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        letter-spacing: 1px;
+        padding: 1.5rem 1rem;
+    }
+    .custom-community-table tbody td {
+        border-bottom: 1px solid var(--glass-border);
+    }
+    .avatar-circle {
+        width: 45px;
+        height: 45px;
+        background: linear-gradient(135deg, var(--accent-color), #6366f1);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        color: white;
+        font-size: 1.2rem;
+        box-shadow: 0 5px 15px rgba(56, 189, 248, 0.3);
+    }
+    .crop-tag {
+        background: rgba(15, 23, 42, 0.05);
+        border: 1px solid var(--glass-border);
+        padding: 4px 12px;
+        border-radius: 8px;
+        font-size: 0.7rem;
+        color: var(--text-muted);
+    }
+    .x-small { font-size: 0.7rem; }
+    
+    /* Search highlighting simulate */
+    tr:hover .avatar-circle {
+        transform: scale(1.1);
+        transition: 0.3s;
+    }
+</style>
+{% endblock %}

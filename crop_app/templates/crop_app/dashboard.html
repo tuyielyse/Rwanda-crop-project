@@ -1,0 +1,155 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Personalized Farmer Advice (Only for Farmers) -->
+{% if role == 'FARMER' %}
+<div class="row g-4 mb-5 animate-up">
+    <div class="col-12">
+        <div class="glass-card p-4 border-info border-opacity-25" style="background: linear-gradient(135deg, rgba(56, 189, 248, 0.1) 0%, rgba(255, 255, 255, 0.5) 100%);">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+                <div>
+                    <h3 class="outfit mb-1">Personalized Advice for <span class="accent-text text-capitalize">{{ profile.location.name }}</span></h3>
+                    <p class="text-muted-custom mb-0">Based on your registered crops and future climate predictions.</p>
+                </div>
+                <a href="{% url 'farm_setup' %}" class="btn btn-outline-info btn-sm rounded-pill px-4">
+                    <i class="bi bi-gear-fill me-2"></i> Update My Crops
+                </a>
+            </div>
+
+            <div class="row g-3">
+                {% for alert in personalized_alerts %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="glass-card p-3 d-flex align-items-center bg-{{ alert.type }} bg-opacity-10 border-{{ alert.type }} border-opacity-25 shadow-sm">
+                        <div class="rounded-circle p-3 bg-{{ alert.type }} bg-opacity-25 me-3">
+                            {% if alert.type == 'danger' %}
+                            <i class="bi bi-exclamation-triangle-fill text-danger fs-4"></i>
+                            {% else %}
+                            <i class="bi bi-check-circle-fill text-success fs-4"></i>
+                            {% endif %}
+                        </div>
+                        <div>
+                            <h6 class="mb-1 fw-bold outfit text-{{ alert.type }}">{{ alert.crop }}</h6>
+                            <p class="small mb-0 text-dark">{{ alert.message }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-3">
+                    <p class="text-muted-custom">No predictions available for your location yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Leader/Admin Overview -->
+<div class="row g-4 mb-5 animate-up">
+    <div class="col-12 text-center">
+        <h2 class="outfit">System <span class="accent-text">Analytics</span></h2>
+        <p class="text-muted-custom">Monitoring Rwanda's agricultural ecosystem and crop health data.</p>
+    </div>
+</div>
+{% endif %}
+<div class="row g-4 mb-5 animate-up">
+    <div class="col-md-4">
+        <div class="glass-card p-4 text-center">
+            <h6 class="text-muted-custom mb-2 text-uppercase letter-spacing-1">Districts Covered</h6>
+            <div class="dashboard-stat accent-text outfit">{{ total_districts }}</div>
+            <div class="small text-success"><i class="bi bi-arrow-up-right me-1"></i> Active network</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-4 text-center">
+            <h6 class="text-muted-custom mb-2 text-uppercase letter-spacing-1">Crop Profiles</h6>
+            <div class="dashboard-stat accent-text outfit">{{ total_crops }}</div>
+            <div class="small text-info"><i class="bi bi-database-check me-1"></i> Knowledge base</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="glass-card p-4 text-center">
+            <h6 class="text-muted-custom mb-2 text-uppercase letter-spacing-1">Engine Status</h6>
+            <div class="dashboard-stat text-success outfit" style="animation: glowPulse 2s infinite;">Live</div>
+            <div class="small text-muted-custom"><i class="bi bi-cpu me-1"></i> Processing predictions</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8 animate-up" style="animation-delay: 0.2s">
+        <div class="glass-card p-4">
+            <h3 class="outfit mb-4">Climate Overview</h3>
+            <canvas id="climateChart" height="200"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-4 animate-up" style="animation-delay: 0.4s">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="outfit">Alerts & Updates</h3>
+                <span class="badge bg-danger rounded-pill">Smart Alerts</span>
+            </div>
+            <div class="timeline">
+                {% for pred in latest_predictions %}
+                <div class="mb-3 pb-3 border-bottom border-secondary glass-card p-3 {% if pred.predicted_temp > 30 or pred.predicted_rainfall < 50 %}risk-alert-high{% endif %}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <small class="text-secondary d-block mb-1">{{ pred.updated_at|timesince }} ago</small>
+                        {% if pred.predicted_temp > 30 or pred.predicted_rainfall < 50 %}
+                        <span class="badge bg-danger">Critical Risk</span>
+                        {% endif %}
+                    </div>
+                    <strong>{{ pred.district.name }}</strong>
+                    <p class="mb-0 mt-1 small">
+                        Temp: <span class="{% if pred.predicted_temp > 30 %}text-danger fw-bold{% endif %}">{{ pred.predicted_temp }}°C</span> | 
+                        Rain: <span class="{% if pred.predicted_rainfall < 50 %}text-danger fw-bold{% endif %}">{{ pred.predicted_rainfall }}mm</span>
+                    </p>
+                </div>
+                {% empty %}
+                <p class="text-secondary">No predictions yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if role != 'FARMER' %}
+<div class="row g-4 mt-4 animate-up" style="animation-delay: 0.6s">
+    <div class="col-12">
+        <div class="glass-card p-4 text-center bg-info bg-opacity-10">
+            <h4 class="outfit mb-3">Leader Console</h4>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="/crops/" class="btn btn-premium px-4"><i class="bi bi-gear-fill me-2"></i> Database management</a>
+                <a href="{% url 'farmer_list' %}" class="btn btn-outline-info px-4 rounded-pill">View Community Data</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const ctx = document.getElementById('climateChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [{% for pred in latest_predictions %}'{{ pred.district.name }}',{% endfor %}],
+            datasets: [{
+                label: 'Predicted Temp (°C)',
+                data: [{% for pred in latest_predictions %}{{ pred.predicted_temp }},{% endfor %}],
+                borderColor: '#0ea5e9',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { labels: { color: '#0f172a' } } },
+            scales: {
+                y: { grid: { color: 'rgba(15,23,42,0.05)' }, ticks: { color: '#0f172a' } },
+                x: { grid: { color: 'rgba(15,23,42,0.05)' }, ticks: { color: '#0f172a' } }
+            }
+        }
+    });
+</script>
+{% endblock %}

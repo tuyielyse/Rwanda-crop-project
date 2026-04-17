@@ -1,0 +1,67 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}Role Management{% endblock %}
+
+{% block content %}
+<div class="glass-card p-4 animate-up">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="outfit mb-1">Role <span class="accent-text">Approvals</span></h2>
+            <p class="text-muted-custom small">Manage access requests for Leaders and Administrators.</p>
+        </div>
+        <span class="badge bg-premium rounded-pill px-3">{{ pending_users.count }} Pending Requests</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table custom-community-table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Requested Role</th>
+                    <th>District</th>
+                    <th>Signed Up</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for profile in pending_users %}
+                <tr>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="rounded-circle bg-premium text-white d-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px;">
+                                {{ profile.user.username|make_list|first|upper }}
+                            </div>
+                            <div>
+                                <div class="fw-bold">{{ profile.user.username }}</div>
+                                <div class="small text-muted-custom">{{ profile.user.email }}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge {% if profile.role == 'ADMIN' %}bg-danger{% else %}bg-info{% endif %} bg-opacity-10 text-{% if profile.role == 'ADMIN' %}danger{% else %}info{% endif %}">
+                            {{ profile.get_role_display }}
+                        </span>
+                    </td>
+                    <td>{{ profile.location.name|default:"---" }}</td>
+                    <td>{{ profile.user.date_joined|date:"M d, Y" }}</td>
+                    <td class="text-end">
+                        <a href="{% url 'approve_user' profile.id %}" class="btn btn-sm btn-success rounded-pill px-3">
+                            <i class="bi bi-check-circle me-1"></i> Approve
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" class="text-center py-5">
+                        <div class="text-muted-custom">
+                            <i class="bi bi-shield-check display-4 d-block mb-3 opacity-25"></i>
+                            No pending role requests at this time.
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

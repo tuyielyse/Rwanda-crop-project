@@ -1,0 +1,63 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}Manage Crops{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-5 gap-3 animate-up">
+    <h2 class="outfit">Managed <span class="accent-text">Crops</span></h2>
+    <div class="d-flex flex-column flex-sm-row gap-3 w-100 justify-content-md-end">
+        <div class="search-container">
+            <i class="bi bi-search"></i>
+            <input type="text" id="cropSearch" class="form-control glass-input" placeholder="Find crops by name...">
+        </div>
+        <a href="#" class="btn btn-premium d-flex align-items-center justify-content-center">
+            <i class="bi bi-plus-circle me-2"></i> Add New Crop
+        </a>
+    </div>
+</div>
+
+<div class="row g-4" id="cropContainer">
+    {% for crop in crops %}
+    <div class="col-md-4 col-lg-3 crop-card animate-up">
+        <div class="glass-card h-100 p-4 d-flex flex-column">
+            <h4 class="outfit mb-3 crop-name">{{ crop.name }}</h4>
+            <div class="flex-grow-1">
+                <p class="mb-2 text-secondary">
+                    <i class="bi bi-thermometer-half"></i> <strong>Temp:</strong> {{ crop.min_temp }} - {{ crop.max_temp }}°C
+                </p>
+                <p class="mb-4 text-secondary">
+                    <i class="bi bi-droplets"></i> <strong>Rainfall:</strong> {{ crop.min_rainfall }} - {{ crop.max_rainfall }}mm
+                </p>
+            </div>
+            <a href="{% url 'crop_detail' crop.pk %}" class="btn btn-outline-info btn-sm w-100 rounded-pill mt-auto">View Details</a>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5 animate-up">
+        <div class="glass-card p-5">
+            <h3 class="text-secondary">No crops found.</h3>
+            <p>Start by adding some crops to the system.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('cropSearch').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const cards = document.querySelectorAll('.crop-card');
+        
+        cards.forEach(card => {
+            const cropName = card.querySelector('.crop-name').textContent.toLowerCase();
+            if (cropName.includes(searchTerm)) {
+                card.style.display = 'block';
+                card.classList.add('animate-up');
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}

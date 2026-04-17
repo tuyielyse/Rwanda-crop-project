@@ -1,0 +1,60 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}My Farm Setup{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="glass-card p-5 animate-up">
+            <h2 class="outfit mb-4 text-center">My <span class="accent-text">Farm Setup</span></h2>
+            <p class="text-muted-custom text-center mb-5">Tell us where you are based and what you grow to receive personalized climate advice.</p>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="mb-5">
+                    <label class="form-label text-muted-custom fw-semibold mb-3 fs-5">1. Where is your farm located?</label>
+                    <select name="district" class="form-select glass-input border-0" required>
+                        <option value="">Select District...</option>
+                        {% for d in districts %}
+                        <option value="{{ d.id }}" {% if profile.location.id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-5">
+                    <label class="form-label text-muted-custom fw-semibold mb-3 fs-5">2. Which crops do you cultivate?</label>
+                    <div class="row g-3">
+                        {% for crop in all_crops %}
+                        <div class="col-md-4 col-sm-6">
+                            <label class="glass-card p-3 d-flex align-items-center cursor-pointer h-100" style="background: rgba(255,255,255,0.02); transition: 0.3s;">
+                                <input type="checkbox" name="crops" value="{{ crop.id }}" class="form-check-input me-3" {% if crop.id in farmer_crop_ids %}checked{% endif %}>
+                                <span class="outfit">{{ crop.name }}</span>
+                            </label>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="text-center mt-5">
+                    <button type="submit" class="btn btn-premium px-5 py-3 fs-5">
+                        <i class="bi bi-check2-circle me-2"></i> Save Changes & View Dashboard
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .cursor-pointer { cursor: pointer; }
+    .form-check-input:checked + label {
+        border-color: var(--accent-color) !important;
+        background: rgba(56, 189, 248, 0.1) !important;
+    }
+    label:hover {
+        background: rgba(255,255,255,0.05) !important;
+        transform: translateY(-2px);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}{% if crop %}Edit {{ crop.name }}{% else %}Add New Crop{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="glass-card p-5">
+            <h2 class="outfit mb-4 text-center">
+                {% if crop %}Edit <span class="accent-text">{{ crop.name }}</span>{% else %}Add New <span class="accent-text">Crop</span>{% endif %}
+            </h2>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="mb-4">
+                    <label class="form-label text-secondary">Crop Name</label>
+                    <input type="text" name="name" class="form-control glass-input" value="{{ crop.name|default:'' }}" required>
+                </div>
+                
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary">Min Temperature (°C)</label>
+                        <input type="number" step="0.01" name="min_temp" class="form-control glass-input" value="{{ crop.min_temp|default:'' }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary">Max Temperature (°C)</label>
+                        <input type="number" step="0.01" name="max_temp" class="form-control glass-input" value="{{ crop.max_temp|default:'' }}" required>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-5">
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary">Min Rainfall (mm)</label>
+                        <input type="number" step="0.01" name="min_rainfall" class="form-control glass-input" value="{{ crop.min_rainfall|default:'' }}" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary">Max Rainfall (mm)</label>
+                        <input type="number" step="0.01" name="max_rainfall" class="form-control glass-input" value="{{ crop.max_rainfall|default:'' }}" required>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-3">
+                    <button type="submit" class="btn btn-premium flex-grow-1">Save Changes</button>
+                    <a href="{% url 'crop_list' %}" class="btn btn-outline-secondary px-4">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

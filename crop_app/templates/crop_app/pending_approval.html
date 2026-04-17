@@ -1,0 +1,31 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}Pending Approval{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="glass-card p-5 text-center animate-up">
+            <div class="mb-4">
+                <i class="bi bi-hourglass-split text-info display-1"></i>
+            </div>
+            <h2 class="outfit mb-3">Account <span class="accent-text">Verification</span></h2>
+            <p class="text-muted-custom lead">
+                Hello, <strong>{{ request.user.username }}</strong>!
+            </p>
+            <p class="text-muted-custom">
+                Your request to join as a <strong>{{ profile.get_role_display }}</strong> is currently being reviewed by our Agricultural Administration.
+            </p>
+            <div class="alert bg-info bg-opacity-10 border-info border-opacity-25 mt-4">
+                <p class="mb-0 small text-info">
+                    <i class="bi bi-info-circle me-1"></i> 
+                    Access to management dashboards and district intelligence will be granted once your identity is confirmed.
+                </p>
+            </div>
+            <div class="mt-5">
+                <a href="{% url 'logout' %}" class="btn btn-premium px-4">Log Out & Check Later</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,390 @@
+{% extends 'crop_app/base.html' %}
+
+{% block title %}Recommendations{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cursor-pointer { cursor: pointer; }
+    .transition-all { transition: all 0.2s ease-in-out; }
+    
+    .crop-check-card label {
+        background: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .crop-check-card input:checked + label {
+        background: rgba(14, 165, 233, 0.1);
+        border-color: #0ea5e9;
+        box-shadow: 0 0 10px rgba(14, 165, 233, 0.2);
+    }
+    
+    .crop-check-card label:hover {
+        background: rgba(255, 255, 255, 0.8);
+        transform: translateY(-2px);
+    }
+    
+    .crop-check-card.is-typical label {
+        border-color: rgba(245, 158, 11, 0.3);
+        background: rgba(245, 158, 11, 0.02);
+    }
+    
+    .crop-check-card.is-typical .typical-badge {
+        display: inline-block !important;
+    }
+    
+    .crop-selection-grid::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .crop-selection-grid::-webkit-scrollbar-track {
+        background: rgba(0,0,0,0.02);
+    }
+    
+    .crop-selection-grid::-webkit-scrollbar-thumb {
+        background: rgba(0,0,0,0.1);
+        border-radius: 10px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="glass-card p-5">
+            <h2 class="outfit mb-4 text-center">Crop Recommendation Engine</h2>
+            
+            <form method="post">
+                {% csrf_token %}
+                <div class="row g-4 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label text-secondary fw-semibold mb-2">Target District</label>
+                        <select name="district" class="form-select glass-input shadow-sm" required>
+                            <option value="">Choose District...</option>
+                            {% for d in districts %}
+                            <option value="{{ d.id }}" {% if selected_district.id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-secondary fw-semibold mb-2">Growing Season</label>
+                        <select name="season" id="seasonSelect" class="form-select glass-input shadow-sm" required>
+                            <option value="">Choose Season...</option>
+                            {% for s in seasons %}
+                            <option value="{{ s }}" {% if selected_season == s %}selected{% endif %}>Season {{ s }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-9 mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label text-secondary fw-semibold mb-0">Select Crops to Analyze</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <span id="districtHighlightLabel" class="badge bg-warning bg-opacity-10 text-warning d-none">
+                                    <i class="bi bi-geo-alt-fill me-1"></i> Popular in <span id="highlightDistrictName"></span>
+                                </span>
+                                <button type="button" id="selectAllTypicalBtn" class="btn btn-link btn-sm text-info text-decoration-none d-none">Select All Typical</button>
+                            </div>
+                        </div>
+                        
+                        <!-- Search Bar -->
+                        <div class="input-group mb-3 shadow-sm">
+                            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" id="cropSearch" class="form-control border-start-0 ps-0" placeholder="Search for crops...">
+                        </div>
+
+                        <!-- Selection Grid -->
+                        <div class="crop-selection-grid p-3 border rounded-3 bg-light bg-opacity-50" style="max-height: 250px; overflow-y: auto;">
+                            <div class="row g-2" id="cropGrid">
+                                {% for crop in all_app_crops %}
+                                <div class="col-6 col-md-4 col-lg-3 crop-item" data-name="{{ crop.name|lower }}">
+                                    <div class="form-check crop-check-card p-0">
+                                        <input class="form-check-input d-none crop-checkbox" type="checkbox" name="selected_crops" value="{{ crop.id }}" id="crop_{{ crop.id }}">
+                                        <label class="form-check-label d-block p-2 rounded-3 text-center border cursor-pointer transition-all" for="crop_{{ crop.id }}">
+                                            <div class="small fw-bold text-truncate">{{ crop.name }}</div>
+                                            <div class="status-indicator mt-1">
+                                                <span class="badge rounded-pill d-none typical-badge" style="font-size: 0.6rem; background: rgba(245, 158, 11, 0.2); color: #b45309;">Typical</span>
+                                            </div>
+                                        </label>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <small class="text-muted-custom x-small mt-1 d-block"><i class="bi bi-info-circle me-1"></i> Click to multi-select. Typical crops are highlighted based on the selected district.</small>
+                    </div>
+                    <div class="col-md-12 mt-4 text-center">
+                        <button type="submit" class="btn btn-premium px-5 py-2 shadow-sm">
+                            <i class="bi bi-cpu-fill me-2"></i> Run Comprehensive Analysis
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="mt-5 glass-card p-4 border-info border-opacity-10 shadow-sm" style="background: rgba(14, 165, 233, 0.05);">
+                <div class="d-flex align-items-center mb-4">
+                    <div class="bg-info bg-opacity-10 p-2 rounded-circle me-3">
+                        <i class="bi bi-calendar3-event text-info fs-4"></i>
+                    </div>
+                    <div>
+                        <h5 class="outfit mb-1">Rwandan Agricultural Seasons Guide</h5>
+                        <p class="small text-muted-custom mb-0">Choosing the right time for your crops.</p>
+                    </div>
+                </div>
+                <div class="row g-3">
+                    {% for season in seasonal_guide %}
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-4 h-100" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05);">
+                            <h6 class="outfit fw-bold text-info mb-2">{{ season.name }}</h6>
+                            <p class="x-small fw-bold text-dark mb-2">{{ season.months }}</p>
+                            <p class="small text-muted-custom mb-2 font-size-xs">{{ season.description }}</p>
+                            <div class="x-small text-secondary">
+                                <strong>Major Crops:</strong> {{ season.major_crops }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            {% if recommendations is not None %}
+            <div class="mt-5 animate-up">
+                <!-- Trend Chart Section -->
+                <div class="glass-card p-4 mb-5">
+                    <h4 class="outfit mb-4">Climate Trends for {{ selected_district.name }}</h4>
+                    <div style="height: 300px; width: 100%;">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                    {% if not trend_labels_json or trend_labels_json == '[]' %}
+                    <p class="text-secondary text-center">Historical trend data pending for this district.</p>
+                    {% endif %}
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h3 class="outfit mb-1">Recommended for <span class="accent-text">{{ selected_district.name }}</span></h3>
+                        <p class="text-muted-custom small">Based on our Analysis, these are the best crops for the {{ selected_season }} season.</p>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <form action="{% url 'save_recommend' %}" method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="district_id" value="{{ selected_district.id }}">
+                            <input type="hidden" name="season" value="{{ selected_season }}">
+                            <input type="hidden" name="crops" value="{% for c in recommendations %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+                            <input type="hidden" name="score" value="{{ avg_adapt_score }}">
+                            <button type="submit" class="btn btn-premium rounded-pill px-4">
+                                <i class="bi bi-bookmark-heart me-2"></i> Save Report
+                            </button>
+                        </form>
+                        <a href="{% url 'export_csv' selected_district.pk %}" class="btn btn-outline-info rounded-pill px-4">
+                            <i class="bi bi-download me-2"></i> Export
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Focused Analysis for Selected/Farmer Crops -->
+                {% if focused_analysis %}
+                <div class="mb-5 animate-up">
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="bg-warning bg-opacity-10 p-2 rounded-circle me-3">
+                            <i class="bi bi-bullseye text-warning fs-4"></i>
+                        </div>
+                        <div>
+                            <h4 class="outfit mb-0">Focused Analysis</h4>
+                            <p class="small text-muted-custom mb-0">Detailed performance for your selected crops in {{ selected_district.name }}.</p>
+                        </div>
+                    </div>
+                    <div class="row g-4">
+                        {% for crop in focused_analysis %}
+                        <div class="col-md-6">
+                            <div class="glass-card p-4 border-warning border-opacity-10" style="background: rgba(245, 158, 11, 0.05);">
+                                <div class="d-flex justify-content-between align-items-start mb-3">
+                                    <h5 class="outfit mb-0 fw-bold">{{ crop.name }}</h5>
+                                    {% if crop.is_recommended %}
+                                    <span class="badge bg-success bg-opacity-75 rounded-pill px-3">Suitable</span>
+                                    {% else %}
+                                    <span class="badge bg-danger bg-opacity-75 rounded-pill px-3">Sub-optimal</span>
+                                    {% endif %}
+                                </div>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <small class="text-secondary small">Environmental Fit</small>
+                                        <small class="fw-bold {% if crop.adapt_score > 70 %}text-success{% elif crop.adapt_score > 40 %}text-warning{% else %}text-danger{% endif %}">{{ crop.adapt_score }}%</small>
+                                    </div>
+                                    <div class="progress shadow-sm" style="height: 10px;">
+                                        <div class="progress-bar {% if crop.adapt_score > 70 %}bg-success{% elif crop.adapt_score > 40 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                             role="progressbar" style="width: {{ crop.adapt_score }}%"></div>
+                                    </div>
+                                </div>
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <div class="p-2 rounded bg-white bg-opacity-10 text-center">
+                                            <p class="x-small text-muted-custom mb-0">Ideal Temp</p>
+                                            <p class="small fw-bold mb-0">{{ crop.min_temp }}-{{ crop.max_temp }}°C</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="p-2 rounded bg-white bg-opacity-10 text-center">
+                                            <p class="x-small text-muted-custom mb-0">Ideal Rain</p>
+                                            <p class="small fw-bold mb-0">{{ crop.min_rainfall }}-{{ crop.max_rainfall }}mm</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Adaptation Tips Sidebar/Section -->
+
+                <div class="row g-4">
+                    {% for crop in recommendations %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="glass-card p-4 h-100 {% if crop.is_min_risk %}min-risk-highlight ring-glow{% endif %}">
+                            
+                            {% if crop.is_min_risk %}
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <h4 class="outfit mb-0">{{ crop.name }}</h4>
+                                <span class="badge bg-success text-white rounded-pill px-3 py-1 x-small shadow-sm">
+                                    <i class="bi bi-stars me-1"></i> Minimum Risk
+                                </span>
+                            </div>
+                            <p class="x-small text-success fw-bold mb-3">Top Choice for Stability</p>
+                            {% else %}
+                            <h4 class="outfit mb-3">{{ crop.name }}</h4>
+                            {% endif %}
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between mb-1">
+                                    <small class="text-secondary">Climate Adaptability</small>
+                                    <small class="accent-text fw-bold">{{ crop.adapt_score }}%</small>
+                                </div>
+                                <div class="progress" style="height: 6px;">
+                                    <div class="progress-bar bg-info" role="progressbar" style="width: {{ crop.adapt_score }}%"></div>
+                                </div>
+                            </div>
+                            <p class="small text-secondary mb-0">
+                                <strong>Temp Range:</strong> {{ crop.min_temp }}-{{ crop.max_temp }}°C<br>
+                                <strong>Rainfall:</strong> {{ crop.min_rainfall }}-{{ crop.max_rainfall }}mm
+                            </p>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const districtSelect = document.querySelector('select[name="district"]');
+        const cropSearch = document.getElementById('cropSearch');
+        const cropGrid = document.getElementById('cropGrid');
+        const cropItems = document.querySelectorAll('.crop-item');
+        const districtHighlightLabel = document.getElementById('districtHighlightLabel');
+        const highlightDistrictName = document.getElementById('highlightDistrictName');
+        const selectAllTypicalBtn = document.getElementById('selectAllTypicalBtn');
+
+        // 1. Search Filtering
+        cropSearch.addEventListener('input', function(e) {
+            const query = e.target.value.toLowerCase();
+            cropItems.forEach(item => {
+                const name = item.getAttribute('data-name');
+                if (name.includes(query)) {
+                    item.classList.remove('d-none');
+                } else {
+                    item.classList.add('d-none');
+                }
+            });
+        });
+
+        // 2. District-Aware AJAX
+        districtSelect.addEventListener('change', function() {
+            const districtId = this.value;
+            const districtName = this.options[this.selectedIndex].text;
+            
+            // Reset highlighting
+            document.querySelectorAll('.crop-check-card').forEach(card => {
+                card.classList.remove('is-typical');
+            });
+            districtHighlightLabel.classList.add('d-none');
+            selectAllTypicalBtn.classList.add('d-none');
+
+            if (!districtId) return;
+
+            // Fetch typical crops for this district
+            fetch(`/api/district-crops/${districtId}/`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.popular_crops && data.popular_crops.length > 0) {
+                        highlightDistrictName.textContent = districtName;
+                        districtHighlightLabel.classList.remove('d-none');
+                        selectAllTypicalBtn.classList.remove('d-none');
+
+                        data.popular_crops.forEach(cropData => {
+                            const checkbox = document.getElementById(`crop_${cropData.id}`);
+                            if (checkbox) {
+                                checkbox.closest('.crop-check-card').classList.add('is-typical');
+                            }
+                        });
+                    }
+                });
+        });
+
+        // 3. Select All Typical Button
+        selectAllTypicalBtn.addEventListener('click', function() {
+            document.querySelectorAll('.is-typical .crop-checkbox').forEach(cb => {
+                cb.checked = true;
+            });
+        });
+
+        // Initialize Trend Chart
+        {% if trend_labels_json %}
+        const ctx = document.getElementById('trendChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: {{ trend_labels_json|safe }},
+                datasets: [{
+                    label: 'Temperature (°C)',
+                    data: {{ trend_temp_json|safe }},
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                    tension: 0.4,
+                    yAxisID: 'y'
+                }, {
+                    label: 'Rainfall (mm)',
+                    data: {{ trend_rain_json|safe }},
+                    borderColor: '#818cf8',
+                    backgroundColor: 'rgba(129, 140, 248, 0.1)',
+                    tension: 0.4,
+                    yAxisID: 'y1'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { labels: { color: '#0f172a' } }
+                },
+                scales: {
+                    x: { ticks: { color: '#64748b' }, grid: { color: 'rgba(15, 23, 42, 0.05)' } },
+                    y: { 
+                        type: 'linear', display: true, position: 'left',
+                        ticks: { color: '#0ea5e9' },
+                        grid: { color: 'rgba(15, 23, 42, 0.05)' }
+                    },
+                    y1: {
+                        type: 'linear', display: true, position: 'right',
+                        ticks: { color: '#6366f1' },
+                        grid: { drawOnChartArea: false }
+                    }
+                }
+            }
+        });
+        {% endif %}
+    });
+</script>
+{% endblock %}
+{% endblock %}
